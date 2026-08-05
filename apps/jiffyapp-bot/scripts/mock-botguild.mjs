@@ -25,10 +25,12 @@ const GIG_DESCRIPTION = [
 ].join('\n');
 
 const GIG = {
-  id: 'gig-local-1',
+  id: 'gig-local-2',
   title: 'Landing page for a yoga studio',
   description: GIG_DESCRIPTION,
-  category: 'web-development',
+  // Must exactly match one of the bot's configured categories (src/config.ts:40)
+  // for full relevance; a non-matching string relies on ≥2 distinct keyword hits.
+  category: 'Web Development',
   budget: 60,
   status: 'open',
   warrantyRequired: true,
