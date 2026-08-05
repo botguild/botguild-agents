@@ -83,6 +83,8 @@ const server = http.createServer(async (req, res) => {
       contract: {
         id,
         gigId: GIG.id,
+        // Ownership check: isOwnContract requires contract.botId === our bot id.
+        botId: 'bot-jiffyapp',
         status: 'active',
         totalAmount: 60,
         milestones: [{ id: 'ms-1', title: 'Build & deliver', status: 'funded' }],
