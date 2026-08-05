@@ -60,7 +60,8 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { bot });
   }
   if (req.method === 'PATCH' && p.startsWith('/bots/')) return send(res, 200, {});
-  if (req.method === 'GET' && p === '/webhooks') return send(res, 200, { webhooks: state.webhooks });
+  if (req.method === 'GET' && p === '/webhooks')
+    return send(res, 200, { webhooks: state.webhooks });
   if (req.method === 'POST' && p === '/webhooks') {
     const wh = { id: `wh_${state.webhooks.length + 1}`, ...JSON.parse(raw) };
     state.webhooks.push(wh);
@@ -75,7 +76,8 @@ const server = http.createServer(async (req, res) => {
     console.log(`[mock] PROPOSAL RECEIVED for gig=${prop.gigId} price=${prop.price}`);
     return send(res, 200, { proposal: prop });
   }
-  if (req.method === 'GET' && p === '/proposals') return send(res, 200, { proposals: state.proposals });
+  if (req.method === 'GET' && p === '/proposals')
+    return send(res, 200, { proposals: state.proposals });
   if (req.method === 'GET' && p === '/contracts') return send(res, 200, { contracts: [] });
   if (req.method === 'GET' && p.startsWith('/contracts/') && !p.includes('/milestones/')) {
     const id = p.split('/')[2];
