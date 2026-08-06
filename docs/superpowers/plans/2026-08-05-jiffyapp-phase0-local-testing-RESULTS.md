@@ -30,12 +30,23 @@ Before any secret: **503**. Seeded secret + correctly signed unknown event: **20
 - Dedupe: an immediate re-sweep produced **no second proposal** (KV seen-gig cache).
 - `wrangler ai models` lists **`@cf/qwen/qwen2.5-coder-32b-instruct`** in this account's live catalog (Phase 0 item 9, listing half).
 
-## Task 7 — funded → queue pipeline ⚠️ partial (external blocker)
+## Task 7 — funded → queue pipeline ✅ (completed 2026-08-06 after OpenAI credits added)
+
+**Legs (b)/(c), run 2026-08-06 once the OpenAI key had quota (cron parked-retry resumed the job unaided):**
+
+- **Moderation passed** with a real stored verdict; the job un-parked exactly as the parked-retry sweep is designed to do.
+- **Codegen: Qwen returned empty text on all 3 attempts** via the real remote AI binding (`codegen: primary Workers AI call failed or returned empty text`); the **capped Haiku escalation produced the slots** (1 call, `claude-haiku-4-5`, 1,288 in / 244 out tokens, $0.0025). The generated slot values in the checkpoint are real and on-brief (`headline: "Start your day at Sunrise Yoga"`, CTA `mailto:` href, feature blurbs). ⚠️ **Calibration flag for Phase 2:** a 0/3 Qwen first-pass rate on the reference-shaped brief would gut the ≥70% zero-repair KPI — investigate the Workers AI response parsing/prompt for `@cf/qwen/qwen2.5-coder-32b-instruct` against the live REST surface before listing.
+- **Staging deploy failed exactly as staged:** `DeployError` code 7003 `Could not route to /accounts/0000…/dispatch/namespaces/jiffyapp-tools/scripts/stg-…` (placeholder account id + dummy token — Task 17 re-runs this with real credentials).
+- **Checkpoint economics held:** across all 4 delivery attempts, exactly **1 paid codegen call**; the 3 retries each logged `re-using banked slots (no re-spend)`. Total `spent_usd` 0.033 (vs the per-job cap).
+- **DLQ:** after `max_retries: 3`, wrangler moved the message to `jiffyapp-jobs-dlq`; the consumer's DLQ branch logged `DEAD-LETTERED JOB — operator action required` and recorded `dlq_events` id 1; `/health` → `dlqDepth: 1`.
+- **Double-delivery guard (replay attempt):** re-sending the signed `milestone.funded` (fresh delivery id) was **skipped by the idempotency claim** — `action: "skip", reason: "in-progress"` — so a redelivered platform webhook can never spawn a duplicate build. True DLQ *replay* (`wrangler queues producer send`) has no local-queue equivalent and stays a production-runbook step; the checkpoint-resume mechanics it depends on are the banked-slot behavior proven above.
+
+### Original 2026-08-05 leg (a) record (fail-closed)
 
 - `proposal.accepted` (signed) → **200**, acceptance thread message relayed to the mock ✓.
 - `milestone.funded` (signed) → **200**, contract fetched, ownership check passed (`botId` required on the contract — mock updated), claim decision logged, job enqueued, queue consumer ran.
 - **Leg (a) fail-closed parking ✅:** OpenAI moderation call failed (persistent **429** on the supplied key) → job `status='parked'`, `park_reason='moderation_outage'`, `moderation_attempts=1`, `spent_usd=0`. Cron parked-retry re-attempted moderation: attempts **1 → 2**, still parked. No content ever passed unmoderated.
-- **Legs (b) codegen and (c) staging-fail → DLQ → replay: BLOCKED** on the OpenAI account itself — the key authenticates but every `/v1/moderations` call returns 429 (`Too Many Requests`, no `insufficient_quota` code), the signature of a project with no usable quota/billing. **Resume path:** fix billing at platform.openai.com, then re-send `milestone.funded` with a fresh `X-BotGuild-Delivery` id and follow plan Task 7 steps 4–6.
+- Legs (b)/(c) were blocked that day on the OpenAI account (persistent 429 = no usable quota); resolved 2026-08-06 by adding credits — results above.
 
 ## Task 8 — dispatch routing policy ✅ (with a real local-dev finding)
 
@@ -63,5 +74,5 @@ Kill switch across both workers: `POST /admin/suspend/tool-live` → dispatcher 
 
 ## Outstanding
 
-1. **OpenAI quota** (user): unblocks Task 7 legs (b)/(c) — the last Part A items.
-2. **Part B** (Tasks 10–18): domain, WfP + namespace, scoped tokens, PSI key, SPF/DKIM, BotGuild key, then the real-key local re-run (Task 17) where the local bot stages a real script into the real dispatch namespace.
+1. **Part B** (Tasks 10–18): domain, WfP + namespace, scoped tokens, PSI key, SPF/DKIM, BotGuild key, then the real-key local re-run (Task 17) where the local bot stages a real script into the real dispatch namespace.
+2. **Qwen-empty investigation** (pre-Phase-2): why the primary `@cf/qwen/qwen2.5-coder-32b-instruct` call returned empty text 3/3 times through the remote AI binding while Haiku escalation succeeded — response-shape parsing vs prompt vs remote-binding quirk. First-pass economics depend on Qwen carrying most builds.
