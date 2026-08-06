@@ -35,7 +35,7 @@ Before any secret: **503**. Seeded secret + correctly signed unknown event: **20
 **Legs (b)/(c), run 2026-08-06 once the OpenAI key had quota (cron parked-retry resumed the job unaided):**
 
 - **Moderation passed** with a real stored verdict; the job un-parked exactly as the parked-retry sweep is designed to do.
-- **Codegen: Qwen returned empty text on all 3 attempts** via the real remote AI binding (`codegen: primary Workers AI call failed or returned empty text`); the **capped Haiku escalation produced the slots** (1 call, `claude-haiku-4-5`, 1,288 in / 244 out tokens, $0.0025). The generated slot values in the checkpoint are real and on-brief (`headline: "Start your day at Sunrise Yoga"`, CTA `mailto:` href, feature blurbs). ⚠️ **Calibration flag for Phase 2:** a 0/3 Qwen first-pass rate on the reference-shaped brief would gut the ≥70% zero-repair KPI — investigate the Workers AI response parsing/prompt for `@cf/qwen/qwen2.5-coder-32b-instruct` against the live REST surface before listing.
+- **Codegen: Qwen returned empty text on all 3 attempts** via the real remote AI binding (`codegen: primary Workers AI call failed or returned empty text`); the **capped Haiku escalation produced the slots** (1 call, `claude-haiku-4-5`, 1,288 in / 244 out tokens, $0.0025). The generated slot values in the checkpoint are real and on-brief (`headline: "Start your day at Sunrise Yoga"`, CTA `mailto:` href, feature blurbs). ⚠️ The 0/3 Qwen rate was **investigated same day and root-caused as a response-shape bug, now fixed** — see "Qwen-empty root cause" below.
 - **Staging deploy failed exactly as staged:** `DeployError` code 7003 `Could not route to /accounts/0000…/dispatch/namespaces/jiffyapp-tools/scripts/stg-…` (placeholder account id + dummy token — Task 17 re-runs this with real credentials).
 - **Checkpoint economics held:** across all 4 delivery attempts, exactly **1 paid codegen call**; the 3 retries each logged `re-using banked slots (no re-spend)`. Total `spent_usd` 0.033 (vs the per-job cap).
 - **DLQ:** after `max_retries: 3`, wrangler moved the message to `jiffyapp-jobs-dlq`; the consumer's DLQ branch logged `DEAD-LETTERED JOB — operator action required` and recorded `dlq_events` id 1; `/health` → `dlqDepth: 1`.
@@ -72,7 +72,14 @@ Kill switch across both workers: `POST /admin/suspend/tool-live` → dispatcher 
 - wrangler already OAuth-authed to the `CLOUDFLARE_ACCOUNT_ID` account (git-ignored root `.env.local`), so AI-binding calls and CLI resource creation work without further setup.
 - Both real keys live only in gitignored `apps/jiffyapp-bot/.dev.vars`. They passed through the chat transcript this session — rotate if the transcript is ever shared.
 
+## Qwen-empty root cause (investigated + fixed 2026-08-06)
+
+A minimal AI-probe worker against the real remote binding showed the live Workers AI endpoint returns **valid-JSON model output pre-parsed**: `{ "response": { …object… }, "tool_calls": [], "usage": {…} }`. Because `HARD_RULES` orders Qwen to emit *only* a JSON object, `response` was always an object; `extractText` only accepted string `response` → `''` → "empty" → **every build silently escalated to Haiku** (deterministic 0% Qwen first-pass; unit tests mocked the documented string shape so never caught it).
+
+**Fix (TDD):** `extractText` now re-serializes a non-null object/array `response` via `JSON.stringify` (failing test first: `extractText re-serializes a parsed-object response`; 486/486 after). **Rerun (fresh contract `contract-local-2`):** zero empty-response warnings, zero Haiku escalations, `repair_rounds: 0`, `spent_usd: 0.01` (one flat Qwen call vs $0.033 with the bug), on-brief slots banked, then the expected placeholder-credentials `DeployError 7003` → DLQ (`dlqDepth: 2`).
+
+Note for later: the live response includes `usage.neurons` — real-cost metering could replace the flat `CODEGEN_COST_PER_CALL_USD` booking (enhancement, not a bug).
+
 ## Outstanding
 
 1. **Part B** (Tasks 10–18): domain, WfP + namespace, scoped tokens, PSI key, SPF/DKIM, BotGuild key, then the real-key local re-run (Task 17) where the local bot stages a real script into the real dispatch namespace.
-2. **Qwen-empty investigation** (pre-Phase-2): why the primary `@cf/qwen/qwen2.5-coder-32b-instruct` call returned empty text 3/3 times through the remote AI binding while Haiku escalation succeeded — response-shape parsing vs prompt vs remote-binding quirk. First-pass economics depend on Qwen carrying most builds.
