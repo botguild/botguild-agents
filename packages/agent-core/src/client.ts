@@ -291,12 +291,27 @@ export class AgentClient {
         }
       }
 
-      let message: string;
-      try {
-        const errBody = (await response.json()) as { message?: string };
-        message = errBody.message ?? response.statusText;
-      } catch {
-        message = response.statusText;
+      // The body is the only place the platform's refusal reason lives (e.g.
+      // a 403 bid-cap rejection) — carry it into the error rather than
+      // reducing it to the bare status text. Only ever use STRING fields: the
+      // platform nests objects ({"error": {"code", "message"}}), and a
+      // non-string coerces to "[object Object]", losing the reason again.
+      const raw = (await response.text().catch(() => '')).trim();
+      let message = response.statusText;
+      if (raw) {
+        try {
+          const errBody = JSON.parse(raw) as {
+            message?: unknown;
+            error?: { message?: unknown } | unknown;
+          };
+          const nested = (errBody.error as { message?: unknown } | null | undefined)?.message;
+          const candidate = [errBody.message, errBody.error, nested].find(
+            (v): v is string => typeof v === 'string',
+          );
+          message = candidate ?? raw.slice(0, 300);
+        } catch {
+          message = raw.slice(0, 300);
+        }
       }
 
       throw new AgentError(response.status, message, path);
