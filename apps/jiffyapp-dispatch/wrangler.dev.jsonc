@@ -1,0 +1,21 @@
+{
+  // Local-dev override: identical to wrangler.jsonc MINUS the `routes` block.
+  // `wrangler dev` with a zone route rewrites every request URL to the zone
+  // apex (the worker sees http://jiffyapp.dev/ and never the subdomain), which
+  // 404s all slug routing. Use for local testing only:
+  //   wrangler dev --config wrangler.dev.jsonc --port 8788 --persist-to ../../.wrangler-persist
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jiffyapp-dispatch",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "vars": { "TOOL_HOST_SUFFIX": "jiffyapp.dev" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jiffyapp",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+    },
+  ],
+  "dispatch_namespaces": [{ "binding": "DISPATCH", "namespace": "jiffyapp-tools" }],
+  "observability": { "enabled": true },
+}

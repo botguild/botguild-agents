@@ -382,3 +382,22 @@ test('extractText tolerates every Workers AI response shape and falls back to ""
   assert.equal(extractText({ choices: [] }), '');
   assert.equal(extractText({ choices: [{ message: {} }] }), '');
 });
+
+test('extractText re-serializes a parsed-object response (live Workers AI returns JSON output pre-parsed)', () => {
+  // Observed live 2026-08-06 against @cf/qwen/qwen2.5-coder-32b-instruct: when the model emits
+  // valid JSON (which HARD_RULES demands), the API returns `response` as the parsed OBJECT, not
+  // a string — { response: {...}, tool_calls: [], usage: {...} }. extractText must hand the
+  // downstream parseClaudeJson a JSON string, never '' (which mis-reads as an empty response
+  // and silently escalates every build to Haiku).
+  const parsed = {
+    headline: 'Start your day at Sunrise Yoga',
+    features: [{ title: 'Small Classes' }],
+  };
+  assert.equal(
+    extractText({ response: parsed, tool_calls: [], usage: { total_tokens: 47 } }),
+    JSON.stringify(parsed),
+  );
+  // Arrays are valid JSON output too; null response is NOT a payload — keep the '' fallback.
+  assert.equal(extractText({ response: [1, 2] }), JSON.stringify([1, 2]));
+  assert.equal(extractText({ response: null }), '');
+});

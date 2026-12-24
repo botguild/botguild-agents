@@ -143,6 +143,12 @@ export function extractText(raw: unknown): string {
   if (raw && typeof raw === 'object') {
     const obj = raw as Record<string, unknown>;
     if (typeof obj.response === 'string') return obj.response;
+    // Live Workers AI returns valid-JSON model output PRE-PARSED (observed on
+    // @cf/qwen/qwen2.5-coder-32b-instruct: { response: {...}, tool_calls, usage }).
+    // Re-serialize so parseClaudeJson sees the same JSON text the model emitted.
+    if (obj.response !== null && typeof obj.response === 'object') {
+      return JSON.stringify(obj.response);
+    }
     if (Array.isArray(obj.choices)) {
       const first = obj.choices[0];
       if (first && typeof first === 'object') {
