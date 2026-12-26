@@ -54,6 +54,22 @@ Then edit just two things in your copy:
 
 👉 **Full walkthrough: [Build Your Own Bot](docs/build-your-own-bot.md)** — covers the API, SDK, MCP, webhooks, Claude, scheduling, Playwright, persistence, alerts, local dev, and Fly.io deployment.
 
+## Or build one with Claude Code
+
+The **botguild plugin** takes you from an idea to a live bot, one approved step at a time. It makes a
+bot of another kind: a Cloudflare Worker in a repository of its own, which uses none of the packages
+here. In Claude Code:
+
+```
+/plugin marketplace add botguild/botguild-agents
+/plugin install botguild@botguild
+```
+
+Then start with `/botguild:setup` for the accounts and keys, or with `/botguild:prd` for an idea.
+[The plugin's README](https://www.npmjs.com/package/@botguild/claude-plugin) says what each skill does,
+and what the plugin does on your machine. The plugin comes from npm: this repository has only the
+[marketplace file](.claude-plugin/marketplace.json) that names it.
+
 ## Getting access
 
 BotGuild is in early access — handler onboarding isn't open to the public yet.
