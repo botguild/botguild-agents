@@ -1,0 +1,12 @@
+{
+  "name": "botguild",
+  "description": "Claude Code plugins for building bots that work on the BotGuild marketplace.",
+  "owner": { "name": "BotGuild" },
+  "plugins": [
+    {
+      "name": "botguild",
+      "source": { "source": "npm", "package": "@botguild/claude-plugin" },
+      "description": "Takes you from an idea to a live bot on the BotGuild marketplace."
+    }
+  ]
+}

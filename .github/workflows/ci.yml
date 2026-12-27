@@ -15,6 +15,10 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
 
+      # Needs no credential and starts no model.
+      - name: Validate the Claude Code marketplace
+        run: npx --yes @anthropic-ai/claude-code@2.1.358 plugin validate --strict .
+
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest
